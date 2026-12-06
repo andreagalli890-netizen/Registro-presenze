@@ -127,6 +127,14 @@ a.ghost[hidden]{display:none}
   </header>
 
   <div class="event">
+    <label for="groupSel">Gruppo</label>
+    <select id="groupSel">
+      <option value="musicanti">Musicanti</option>
+      <option value="majorettes">Majorettes</option>
+    </select>
+  </div>
+
+  <div class="event">
     <label for="evt">Tipo di evento</label>
     <select id="evt">
       <option value="">Seleziona un evento</option>
@@ -167,12 +175,12 @@ a.ghost[hidden]{display:none}
 <div class="dlg" id="setDlg" hidden>
   <div class="box set" role="dialog" aria-modal="true" aria-labelledby="setTitle">
     <h3 id="setTitle">Impostazioni</h3>
-    <h4>Aggiungi componente</h4>
+    <h4>Aggiungi componente (<span id="setGrpAdd"></span>)</h4>
     <form id="addForm">
       <input id="newName" type="text" placeholder="Nome e cognome" autocomplete="off" aria-label="Nome del componente da aggiungere">
       <button class="primary" type="submit" id="addBtn">Aggiungi</button>
     </form>
-    <h4>Rimuovi componente</h4>
+    <h4>Rimuovi componente (<span id="setGrpRm"></span>)</h4>
     <ul id="rmList"></ul>
     <div id="expBox">
       <h4>Esporta</h4>
@@ -219,7 +227,14 @@ a.ghost[hidden]{display:none}
 (function(){
   // Indirizzo dell’API Apps Script (finisce con /exec). Cambialo solo se crei una nuova distribuzione.
   var API_URL = "https://script.google.com/macros/s/AKfycbzJzG5d96KRi9XdGz6BYrMDZBiqFyowEl_T9wW9AvEHKeuYTaLfcbWDwHLI4koD8Oa_/exec";
+  var GROUP_LABELS = { musicanti: "Musicanti", majorettes: "Majorettes" };
   var code = ""; try { code = localStorage.getItem("rp-code") || ""; } catch (x) {}
+  var currentGroup = "musicanti";
+  try {
+    var savedGrp = localStorage.getItem("rp-group");
+    if (savedGrp && GROUP_LABELS[savedGrp]) currentGroup = savedGrp;
+  } catch (x) {}
+
   var state = { people: [], saved: {} }, sheetUrl = "";
   var drafts = {}, metas = {}, current = "", armed = null, flash = "", flashErr = false, busy = false, loaded = false;
   var $ = function(id){ return document.getElementById(id); };
@@ -247,7 +262,7 @@ a.ghost[hidden]{display:none}
 
   /* ---- comunicazione con il foglio Google ---- */
   function api(fn){
-    var args = Array.prototype.slice.call(arguments, 1);
+    var args = [currentGroup].concat(Array.prototype.slice.call(arguments, 1));
     return fetch(API_URL, { method: "POST", body: JSON.stringify({ action: fn, args: args, code: code }) })
       .then(function(r){ return r.json(); })
       .then(function(j){
@@ -276,6 +291,7 @@ a.ghost[hidden]{display:none}
   }
 
   current = iso(new Date());
+  $("groupSel").value = currentGroup;
 
   function render(){
     var d = parse(current), todayIso = iso(new Date());
@@ -283,6 +299,11 @@ a.ghost[hidden]{display:none}
     $("daySub").textContent = d.getFullYear() + (current === todayIso ? " · oggi" : "");
     $("datePick").value = current;
     $("today").disabled = current === todayIso;
+    $("groupSel").disabled = busy;
+
+    var grpLabel = GROUP_LABELS[currentGroup] || currentGroup;
+    $("setGrpAdd").textContent = grpLabel;
+    $("setGrpRm").textContent = grpLabel;
 
     var data = marks(), p = 0, a = 0;
     var mt = meta();
@@ -294,7 +315,7 @@ a.ghost[hidden]{display:none}
     if (!state.people.length){
       var e = document.createElement("li");
       e.className = "empty";
-      e.textContent = loaded ? "Nessun componente in elenco. Aggiungilo da Impostazioni." : "Caricamento dal foglio Google…";
+      e.textContent = loaded ? "Nessun componente in " + grpLabel + ". Aggiungilo da Impostazioni." : "Caricamento dal foglio Google…";
       list.appendChild(e);
     }
     state.people.forEach(function(name){
@@ -323,7 +344,7 @@ a.ghost[hidden]{display:none}
     var rec = state.saved[current], dirty = isDirty(), m = $("msg");
     m.className = "msg" + (flashErr ? " err" : dirty ? " dirty" : "");
     if (flash) m.textContent = flash;
-    else if (!loaded) m.textContent = "Caricamento dal foglio Google…";
+    else if (!loaded) m.textContent = "Caricamento " + grpLabel + " dal foglio Google…";
     else if (busy) m.textContent = "Operazione in corso…";
     else if (dirty) m.textContent = "Modifiche non salvate";
     else if (rec) m.textContent = "Giorno salvato";
@@ -384,6 +405,14 @@ a.ghost[hidden]{display:none}
 
   function go(k){ current = k; armed = null; setFlash(""); render(); }
   function shift(n){ var d = parse(current); d.setDate(d.getDate()+n); go(iso(d)); }
+
+  $("groupSel").onchange = function(){
+    currentGroup = this.value;
+    try { localStorage.setItem("rp-group", currentGroup); } catch (x) {}
+    state = { people: [], saved: {} };
+    drafts = {}; metas = {}; armed = null; loaded = false; setFlash("");
+    run(api("getData"), "");
+  };
 
   $("prev").onclick = function(){ shift(-1); };
   $("next").onclick = function(){ shift(1); };
@@ -466,7 +495,7 @@ a.ghost[hidden]{display:none}
   /* ---- esportazione CSV (tutti i giorni salvati) ---- */
   function cell(v){
     v = String(v);
-    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; // evita l’esecuzione di formule in Excel
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v;
     return '"' + v.replace(/"/g, '""') + '"';
   }
   $("export").onclick = function(){
@@ -485,7 +514,7 @@ a.ghost[hidden]{display:none}
     try {
       var url = URL.createObjectURL(new Blob([csv], { type:"text/csv;charset=utf-8" }));
       var a = document.createElement("a");
-      a.href = url; a.download = "registro-presenze-completo.csv";
+      a.href = url; a.download = "registro-presenze-" + currentGroup + ".csv";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
       setFlash("CSV esportato: " + days.length + (days.length === 1 ? " giorno" : " giorni"));
@@ -519,7 +548,8 @@ a.ghost[hidden]{display:none}
   }, 60000);
   setInterval(function(){
     if (!loaded || busy || !dlg.hidden) return;
-    api("getData").then(function(d){ apply(d); render(); }, function(){});
+    var reqGroup = currentGroup;
+    api("getData").then(function(d){ if (reqGroup === currentGroup){ apply(d); render(); } }, function(){});
   }, 60000);
 
   render();
