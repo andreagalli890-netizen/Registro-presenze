@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Registro presenze</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eef2f6; --card:#ffffff; --ink:#14213d; --muted:#5b6b82; --line:#d5dde8;
+  --ok:#1f8a5b; --ok-bg:#dff3e9; --no:#c23b3b; --no-bg:#f8e1e1; --warn:#b7791f; --warn-bg:#faefd3;
+  --accent:#14213d; --accent-ink:#ffffff;
+  --font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f1622; --card:#182234; --ink:#e8eef8; --muted:#93a3ba; --line:#2a3850;
+    --ok:#4cc790; --ok-bg:#16382c; --no:#ef7b7b; --no-bg:#3d2024; --warn:#e3b04f; --warn-bg:#3b2f15;
+    --accent:#e8eef8; --accent-ink:#0f1622;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1622; --card:#182234; --ink:#e8eef8; --muted:#93a3ba; --line:#2a3850;
+  --ok:#4cc790; --ok-bg:#16382c; --no:#ef7b7b; --no-bg:#3d2024; --warn:#e3b04f; --warn-bg:#3b2f15;
+  --accent:#e8eef8; --accent-ink:#0f1622;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.45}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.day{font-size:clamp(1.6rem,6vw,2.4rem);font-weight:700;letter-spacing:-.02em;line-height:1.1;text-transform:capitalize}
+.sub{color:var(--muted);font-size:.95rem;margin-top:4px}
+.nav{display:flex;gap:8px;align-items:center}
+.nav button,.nav input{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
+.nav input{cursor:text}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:1.6rem;line-height:1.1}
+.stat span{color:var(--muted);font-size:.85rem}
+.stat.ok b{color:var(--ok)} .stat.no b{color:var(--no)}
+
+.savebar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:16px}
+.savebar .msg{flex:1 1 180px;color:var(--muted);font-size:.9rem}
+.savebar .msg.dirty{color:var(--warn);font-weight:600}
+.savebar .msg.err{color:var(--no)}
+.primary{background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:0 18px;min-height:44px;font-weight:600;cursor:pointer}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:10px;padding:0 14px;min-height:44px;cursor:pointer}
+
+form{display:flex;gap:8px;margin-bottom:16px}
+form input{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.name{font-weight:600;flex:1 1 140px;min-width:0;overflow-wrap:anywhere}
+.seg{display:flex;gap:6px}
+.seg button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:6px 14px;min-height:38px;cursor:pointer;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"].p{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.seg button[aria-pressed="true"].a{background:var(--no-bg);border-color:var(--no);color:var(--no)}
+.del{background:none;border:0;color:var(--muted);cursor:pointer;padding:6px;min-height:38px;border-radius:8px}
+.del.arm{color:var(--no);font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:32px 12px;border:1px dashed var(--line);border-radius:12px;display:block}
+
+h2{font-size:1rem;margin:24px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.chips button[aria-current="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.chips .none{color:var(--muted);font-size:.9rem}
+
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.tools button{background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--muted)}
+.tools button.arm{color:var(--no);border-color:var(--no)}
+.note{color:var(--muted);font-size:.8rem;margin-top:12px}
+.dlg{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,16,28,.55)}
+.dlg[hidden]{display:none}
+.dlg .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;width:100%;max-width:380px}
+.dlg h3{margin:0 0 4px;font-size:1.15rem}
+.dlg p{margin:0 0 14px;color:var(--muted);font-size:.9rem}
+.dlg form{display:block;margin:0}
+.dlg label{display:block;font-weight:600;margin-bottom:6px}
+.dlg input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.dlg .err{color:var(--no);font-size:.85rem;min-height:1.3em;margin-top:6px}
+.dlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.nav{flex-wrap:wrap}
+.dlg .set{max-width:460px;max-height:90vh;overflow:auto}
+.dlg h4{margin:16px 0 8px;font-size:.95rem}
+.dlg .set form{display:flex;gap:8px;margin:0}
+.dlg .set form input{width:auto;flex:1;min-width:0}
+.dlg .set ul{max-height:30vh;overflow:auto}
+select{font:inherit;color:inherit}
+.event,.notewrap{margin-bottom:12px}
+.event label,.notewrap label{display:block;font-weight:600;margin-bottom:6px;font-size:.9rem}
+.event select,.notewrap input{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.savebottom{margin-top:12px}
+.savebottom .primary{width:100%}
+#savedSel{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.savedinfo{margin:8px 0 0;font-size:.95rem}
+.savedinfo:empty{display:none}
+a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
+a.ghost[hidden]{display:none}
+#expBox .ghost{margin:0 8px 8px 0}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="day" id="dayTitle"></div>
+      <div class="sub" id="daySub"></div>
+    </div>
+    <div class="nav">
+      <button id="prev" aria-label="Giorno precedente">‹</button>
+      <input type="date" id="datePick" aria-label="Scegli una data">
+      <button id="next" aria-label="Giorno successivo">›</button>
+      <button id="today">Oggi</button>
+      <button id="gear">Impostazioni</button>
+    </div>
+  </header>
+
+  <div class="event">
+    <label for="evt">Tipo di evento</label>
+    <select id="evt">
+      <option value="">Seleziona un evento</option>
+      <option value="prove">Prove</option>
+      <option value="uscite">Uscite</option>
+    </select>
+  </div>
+  <div class="notewrap" id="noteWrap" hidden>
+    <label for="note">Nota</label>
+    <input id="note" type="text" maxlength="300" placeholder="Aggiungi una nota (facoltativa)" autocomplete="off">
+  </div>
+
+  <section class="stats" aria-label="Riepilogo">
+    <div class="stat"><b id="sTot">0</b><span>Iscritti</span></div>
+    <div class="stat ok"><b id="sP">0</b><span>Presenti</span></div>
+    <div class="stat no"><b id="sA">0</b><span>Assenti</span></div>
+  </section>
+
+  <div class="savebar">
+    <span class="msg" id="msg" role="status"></span>
+  </div>
+
+  <ul id="list"></ul>
+  <div class="savebottom"><button class="primary" id="save">Salva presenze</button></div>
+
+  <h2><label for="savedSel">Giorni salvati</label></h2>
+  <select id="savedSel"></select>
+  <p class="savedinfo" id="savedInfo"></p>
+
+  <div class="tools">
+    <button id="allP">Segna tutti presenti</button>
+    <button id="clearDay">Elimina questo giorno</button>
+  </div>
+  <p class="note">Le presenze vengono scritte nel foglio Google condiviso solo dopo aver premuto «Salva presenze».</p>
+</main>
+
+<div class="dlg" id="setDlg" hidden>
+  <div class="box set" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <h3 id="setTitle">Impostazioni</h3>
+    <h4>Aggiungi componente</h4>
+    <form id="addForm">
+      <input id="newName" type="text" placeholder="Nome e cognome" autocomplete="off" aria-label="Nome del componente da aggiungere">
+      <button class="primary" type="submit" id="addBtn">Aggiungi</button>
+    </form>
+    <h4>Rimuovi componente</h4>
+    <ul id="rmList"></ul>
+    <div id="expBox">
+      <h4>Esporta</h4>
+      <button class="ghost" id="export" type="button">Esporta CSV di tutti i giorni</button>
+      <a class="ghost" id="sheetLink" href="#" target="_blank" rel="noopener" hidden>Apri il foglio Google</a>
+      <button class="ghost" id="refresh" type="button">Aggiorna dati</button>
+    </div>
+    <h4>Aspetto</h4>
+    <button class="ghost" id="theme" type="button">Cambia tema</button>
+    <div class="row"><button class="primary" id="setClose" type="button">Chiudi</button></div>
+  </div>
+</div>
+
+<div class="dlg" id="accDlg" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="accTitle">
+    <h3 id="accTitle">Codice di accesso</h3>
+    <p>Inserisci il codice che ti ha dato la scuola. Lo chiederemo solo su questo dispositivo.</p>
+    <form id="accForm">
+      <label for="codeIn">Codice</label>
+      <input id="codeIn" type="password" autocomplete="off">
+      <div class="err" id="codeErr" role="alert"></div>
+      <div class="row"><button type="submit" class="primary">Entra</button></div>
+    </form>
+  </div>
+</div>
+
+<div class="dlg" id="dlg" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+    <h3 id="dlgTitle">Chi ha preso le presenze?</h3>
+    <p>Il nome verrà registrato insieme alle presenze di questo giorno.</p>
+    <form id="tForm">
+      <label for="teacher">Nome della maestra</label>
+      <input id="teacher" type="text" autocomplete="off">
+      <div class="err" id="tErr" role="alert"></div>
+      <div class="row">
+        <button type="button" class="ghost" id="tCancel">Annulla</button>
+        <button type="submit" class="primary">Salva presenze</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(function(){
+  // Indirizzo dell’API Apps Script (finisce con /exec). Cambialo solo se crei una nuova distribuzione.
+  var API_URL = "https://script.google.com/macros/s/AKfycbzJzG5d96KRi9XdGz6BYrMDZBiqFyowEl_T9wW9AvEHKeuYTaLfcbWDwHLI4koD8Oa_/exec";
+  var code = ""; try { code = localStorage.getItem("rp-code") || ""; } catch (x) {}
+  var state = { people: [], saved: {} }, sheetUrl = "";
+  var drafts = {}, metas = {}, current = "", armed = null, flash = "", flashErr = false, busy = false, loaded = false;
+  var $ = function(id){ return document.getElementById(id); };
+
+  function iso(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function parse(s){ var p = s.split("-"); return new Date(+p[0], +p[1]-1, +p[2]); }
+  function copy(o){ return JSON.parse(JSON.stringify(o || {})); }
+  function same(a, b){
+    var ka = Object.keys(a), kb = Object.keys(b);
+    return ka.length === kb.length && ka.every(function(k){ return a[k] === b[k]; });
+  }
+  function marks(){ return drafts[current] || (drafts[current] = copy((state.saved[current] || {}).marks)); }
+  function meta(){
+    if (!metas[current]) { var sr = state.saved[current] || {}; metas[current] = { event: sr.event || "", note: sr.note || "" }; }
+    return metas[current];
+  }
+  function isDirty(){
+    var sr = state.saved[current] || {}, m = metas[current];
+    var metaDiff = !!m && (m.event !== (sr.event || "") || m.note !== (sr.note || ""));
+    var markDiff = !!drafts[current] && !same(drafts[current], sr.marks || {});
+    return markDiff || metaDiff;
+  }
+  function setFlash(t, err){ flash = t; flashErr = !!err; }
+  function lastTeacher(){ try { return localStorage.getItem("rp-teacher") || ""; } catch (e) { return ""; } }
+
+  /* ---- comunicazione con il foglio Google ---- */
+  function api(fn){
+    var args = Array.prototype.slice.call(arguments, 1);
+    return fetch(API_URL, { method: "POST", body: JSON.stringify({ action: fn, args: args, code: code }) })
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j.ok) return j.data;
+        var err = new Error(j.error === "auth" ? "codice di accesso richiesto" : j.error);
+        err.auth = j.error === "auth"; err.server = true;
+        throw err;
+      })
+      .catch(function(e){
+        if (e && e.server) throw e;
+        throw new Error("connessione al foglio non riuscita (controlla l’indirizzo e che l’accesso sia «Chiunque»)");
+      });
+  }
+  function apply(d){ state.people = d.people || []; state.saved = d.saved || {}; sheetUrl = d.sheetUrl || ""; loaded = true; }
+  function run(p, okMsg, after){
+    busy = true; render();
+    return p.then(function(d){
+      apply(d); busy = false;
+      if (after) after();
+      setFlash(okMsg || ""); render();
+    }, function(e){
+      busy = false;
+      if (e && e.auth){ askCode(); setFlash("Inserisci il codice di accesso", true); render(); return; }
+      setFlash("Operazione non riuscita: " + ((e && e.message) || "riprova"), true); render();
+    });
+  }
+
+  current = iso(new Date());
+
+  function render(){
+    var d = parse(current), todayIso = iso(new Date());
+    $("dayTitle").textContent = d.toLocaleDateString("it-IT", { weekday:"long", day:"numeric", month:"long" });
+    $("daySub").textContent = d.getFullYear() + (current === todayIso ? " · oggi" : "");
+    $("datePick").value = current;
+    $("today").disabled = current === todayIso;
+
+    var data = marks(), p = 0, a = 0;
+    var mt = meta();
+    $("evt").value = mt.event;
+    $("noteWrap").hidden = !mt.event;
+    if ($("note").value !== mt.note) $("note").value = mt.note;
+
+    var list = $("list"); list.innerHTML = "";
+    if (!state.people.length){
+      var e = document.createElement("li");
+      e.className = "empty";
+      e.textContent = loaded ? "Nessun componente in elenco. Aggiungilo da Impostazioni." : "Caricamento dal foglio Google…";
+      list.appendChild(e);
+    }
+    state.people.forEach(function(name){
+      var st = data[name];
+      if (st === "p") p++; else if (st === "a") a++;
+      var li = document.createElement("li");
+      var n = document.createElement("span"); n.className = "name"; n.textContent = name;
+      var seg = document.createElement("div"); seg.className = "seg";
+      [["p","Presente"],["a","Assente"]].forEach(function(o){
+        var b = document.createElement("button");
+        b.type = "button"; b.className = o[0]; b.textContent = o[1];
+        b.setAttribute("aria-pressed", st === o[0] ? "true" : "false");
+        b.onclick = function(){
+          if (data[name] === o[0]) delete data[name]; else data[name] = o[0];
+          setFlash(""); render();
+        };
+        seg.appendChild(b);
+      });
+      li.appendChild(n); li.appendChild(seg);
+      list.appendChild(li);
+    });
+
+    $("sTot").textContent = state.people.length;
+    $("sP").textContent = p; $("sA").textContent = a;
+
+    var rec = state.saved[current], dirty = isDirty(), m = $("msg");
+    m.className = "msg" + (flashErr ? " err" : dirty ? " dirty" : "");
+    if (flash) m.textContent = flash;
+    else if (!loaded) m.textContent = "Caricamento dal foglio Google…";
+    else if (busy) m.textContent = "Operazione in corso…";
+    else if (dirty) m.textContent = "Modifiche non salvate";
+    else if (rec) m.textContent = "Giorno salvato";
+    else m.textContent = "Giorno non ancora salvato";
+    $("save").disabled = busy || !loaded || (!dirty && !!rec);
+    $("export").disabled = !Object.keys(state.saved).length;
+    $("addBtn").disabled = busy || !loaded;
+    $("sheetLink").hidden = !sheetUrl;
+    if (sheetUrl) $("sheetLink").href = sheetUrl;
+
+    var sel = $("savedSel"), sdays = Object.keys(state.saved).sort().reverse();
+    sel.innerHTML = "";
+    var ph = document.createElement("option"); ph.value = "";
+    ph.textContent = sdays.length ? "Scegli un giorno salvato" : "Nessun giorno salvato";
+    sel.appendChild(ph);
+    sdays.forEach(function(k){
+      var o = document.createElement("option"); o.value = k;
+      o.textContent = parse(k).toLocaleDateString("it-IT", { weekday:"short", day:"numeric", month:"long", year:"numeric" });
+      sel.appendChild(o);
+    });
+    sel.value = state.saved[current] ? current : "";
+    sel.disabled = !sdays.length;
+    var sr = state.saved[current], info = $("savedInfo");
+    if (sr){
+      var evn = { prove:"Prove", uscite:"Uscite" }[sr.event];
+      info.textContent = "Presenze prese da " + (sr.teacher || "(nome non registrato)") +
+        (sr.savedAt ? ", il " + new Date(sr.savedAt).toLocaleString("it-IT", { day:"numeric", month:"long", hour:"2-digit", minute:"2-digit" }) : "") +
+        (evn ? " · " + evn : "");
+    } else info.textContent = "";
+
+    $("clearDay").className = armed === "day" ? "arm" : "";
+    $("clearDay").textContent = armed === "day" ? "Conferma eliminazione" : "Elimina questo giorno";
+    $("clearDay").disabled = busy || (!rec && !isDirty());
+    renderSettings();
+  }
+
+  function renderSettings(){
+    var ul = $("rmList"); ul.innerHTML = "";
+    if (!state.people.length){
+      var e = document.createElement("li");
+      e.className = "empty"; e.textContent = "Nessun componente in elenco.";
+      ul.appendChild(e);
+    }
+    state.people.forEach(function(name){
+      var li = document.createElement("li"), n = document.createElement("span");
+      n.className = "name"; n.textContent = name;
+      var b = document.createElement("button"), isArm = armed === "n:"+name;
+      b.type = "button"; b.className = "del" + (isArm ? " arm" : "");
+      b.textContent = isArm ? "Conferma rimozione" : "Rimuovi";
+      b.disabled = busy;
+      b.onclick = function(){
+        if (isArm){ armed = null; run(api("removePerson", name), "Componente rimosso"); }
+        else { armed = "n:"+name; render(); }
+      };
+      li.appendChild(n); li.appendChild(b); ul.appendChild(li);
+    });
+  }
+
+  function go(k){ current = k; armed = null; setFlash(""); render(); }
+  function shift(n){ var d = parse(current); d.setDate(d.getDate()+n); go(iso(d)); }
+
+  $("prev").onclick = function(){ shift(-1); };
+  $("next").onclick = function(){ shift(1); };
+  $("today").onclick = function(){ go(iso(new Date())); };
+  $("datePick").onchange = function(e){ if (e.target.value) go(e.target.value); };
+  $("savedSel").onchange = function(){ if (this.value) go(this.value); };
+
+  $("evt").onchange = function(){
+    var mt = meta(); mt.event = this.value;
+    if (!mt.event) mt.note = "";
+    setFlash(""); render();
+  };
+  $("note").oninput = function(){ meta().note = this.value; setFlash(""); render(); };
+
+  $("addForm").onsubmit = function(e){
+    e.preventDefault();
+    var v = $("newName").value.trim();
+    if (!v || busy) return;
+    $("newName").value = "";
+    run(api("addPerson", v), "Componente aggiunto");
+  };
+
+  /* ---- salvataggio con nome della maestra ---- */
+  var dlg = $("dlg"), tIn = $("teacher");
+  function openDlg(){
+    var rec = state.saved[current];
+    tIn.value = (rec && rec.teacher) || lastTeacher();
+    $("tErr").textContent = "";
+    dlg.hidden = false; tIn.focus(); tIn.select();
+  }
+  function closeDlg(){ dlg.hidden = true; $("save").focus(); }
+  $("save").onclick = function(){
+    if (!meta().event){
+      setFlash("Seleziona il tipo di evento (prove o uscite) prima di salvare", true);
+      render(); $("evt").focus();
+      return;
+    }
+    openDlg();
+  };
+  $("tCancel").onclick = closeDlg;
+  $("tForm").onsubmit = function(e){
+    e.preventDefault();
+    var t = tIn.value.trim();
+    if (!t){ $("tErr").textContent = "Inserisci il nome della maestra."; tIn.focus(); return; }
+    try { localStorage.setItem("rp-teacher", t); } catch (x) {}
+    var day = current;
+    var rec = { marks: copy(marks()), event: meta().event, note: meta().note.trim(), teacher: t };
+    closeDlg();
+    run(api("saveDay", day, rec), "Presenze salvate da " + t, function(){
+      var sr = state.saved[day] || rec;
+      drafts[day] = copy(sr.marks);
+      metas[day] = { event: sr.event || "", note: sr.note || "" };
+    });
+  };
+
+  /* ---- impostazioni ---- */
+  var setDlg = $("setDlg");
+  $("gear").onclick = function(){ armed = null; render(); setDlg.hidden = false; $("setClose").focus(); };
+  function closeSet(){ setDlg.hidden = true; armed = null; render(); $("gear").focus(); }
+  $("setClose").onclick = closeSet;
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape") return;
+    if (!dlg.hidden) closeDlg(); else if (!setDlg.hidden) closeSet();
+  });
+  $("refresh").onclick = function(){ run(api("getData"), "Dati aggiornati"); };
+
+  $("allP").onclick = function(){ var d = marks(); state.people.forEach(function(n){ d[n] = "p"; }); setFlash(""); render(); };
+  $("clearDay").onclick = function(){
+    if (armed === "day"){
+      var day = current; armed = null;
+      run(api("deleteDay", day), "Giorno eliminato", function(){ delete drafts[day]; delete metas[day]; });
+    } else { armed = "day"; render(); }
+  };
+  $("theme").onclick = function(){
+    var root = document.documentElement, t = root.getAttribute("data-theme");
+    var dark = t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches);
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+  };
+
+  /* ---- esportazione CSV (tutti i giorni salvati) ---- */
+  function cell(v){
+    v = String(v);
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; // evita l’esecuzione di formule in Excel
+    return '"' + v.replace(/"/g, '""') + '"';
+  }
+  $("export").onclick = function(){
+    var label = { p:"Presente", a:"Assente" }, evl = { prove:"Prove", uscite:"Uscite" };
+    var days = Object.keys(state.saved).sort();
+    if (!days.length) return;
+    var rows = [["Data","Evento","Nota","Nome","Stato","Presenze prese da"]];
+    days.forEach(function(k){
+      var rec = state.saved[k], m = rec.marks || {};
+      var names = state.people.slice();
+      Object.keys(m).forEach(function(n){ if (names.indexOf(n) < 0) names.push(n); });
+      names.sort(function(a,b){ return a.localeCompare(b,"it"); });
+      names.forEach(function(n){ rows.push([k, evl[rec.event] || "", rec.note || "", n, label[m[n]] || "Non segnato", rec.teacher || ""]); });
+    });
+    var csv = "\uFEFF" + rows.map(function(r){ return r.map(cell).join(";"); }).join("\r\n");
+    try {
+      var url = URL.createObjectURL(new Blob([csv], { type:"text/csv;charset=utf-8" }));
+      var a = document.createElement("a");
+      a.href = url; a.download = "registro-presenze-completo.csv";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 3000);
+      setFlash("CSV esportato: " + days.length + (days.length === 1 ? " giorno" : " giorni"));
+    } catch (err) {
+      setFlash("Download non riuscito: apri il foglio Google e usa File → Scarica → CSV", true);
+    }
+    render();
+  };
+
+  /* ---- codice di accesso ---- */
+  var accDlg = $("accDlg");
+  function askCode(){
+    $("codeErr").textContent = code ? "Codice non corretto." : "";
+    code = ""; try { localStorage.removeItem("rp-code"); } catch (x) {}
+    $("codeIn").value = ""; accDlg.hidden = false; $("codeIn").focus();
+  }
+  $("accForm").onsubmit = function(e){
+    e.preventDefault();
+    var c = $("codeIn").value.trim();
+    if (!c) return;
+    code = c; try { localStorage.setItem("rp-code", c); } catch (x) {}
+    accDlg.hidden = true; setFlash("");
+    run(api("getData"), "");
+  };
+
+  /* ---- aggiornamenti automatici ---- */
+  var lastToday = iso(new Date());
+  setInterval(function(){
+    var t = iso(new Date());
+    if (t !== lastToday){ if (current === lastToday) current = t; lastToday = t; render(); }
+  }, 60000);
+  setInterval(function(){
+    if (!loaded || busy || !dlg.hidden) return;
+    api("getData").then(function(d){ apply(d); render(); }, function(){});
+  }, 60000);
+
+  render();
+  run(api("getData"), "");
+})();
+</script>
+</body>
+</html>
