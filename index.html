@@ -6,22 +6,6 @@
 <title>Registro presenze</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Colori sfondo per gruppo (tema chiaro) */
-:root[data-group="musicanti"]  { --bg: #e6f0fa; }
-:root[data-group="majorettes"] { --bg: #f8e8f3; }
-
-/* Colori sfondo per gruppo (tema scuro) */
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"])[data-group="musicanti"]  { --bg: #0c1728; }
-  :root:not([data-theme="light"])[data-group="majorettes"] { --bg: #221224; }
-}
-:root[data-theme="dark"][data-group="musicanti"]  { --bg: #0c1728; }
-:root[data-theme="dark"][data-group="majorettes"] { --bg: #221224; }
-
-body { transition: background-color .25s ease; }
-
-
-  
 :root{
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px);
@@ -31,7 +15,7 @@ body { transition: background-color .25s ease; }
   --accent:#14213d; --accent-ink:#ffffff;
   --font:"Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
-@media (prefers-color-scheme:){
+@media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
     color-scheme:dark;
     --bg:#0f1622; --card:#182234; --ink:#e8eef8; --muted:#93a3ba; --line:#2a3850;
@@ -125,7 +109,6 @@ select{font:inherit;color:inherit}
 a.ghost{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 a.ghost[hidden]{display:none}
 #expBox .ghost{margin:0 8px 8px 0}
-  
 </style>
 </head>
 <body>
@@ -317,7 +300,6 @@ a.ghost[hidden]{display:none}
     $("datePick").value = current;
     $("today").disabled = current === todayIso;
     $("groupSel").disabled = busy;
-    document.documentElement.setAttribute("data-group", currentGroup);
 
     var grpLabel = GROUP_LABELS[currentGroup] || currentGroup;
     $("setGrpAdd").textContent = grpLabel;
