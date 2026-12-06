@@ -8,15 +8,15 @@
 <style>
 /* Colori sfondo per gruppo (tema chiaro) */
 :root[data-group="musicanti"]  { --bg: #e6f0fa; }
-:root[data-group="majorettes"] { --bg: #ffe4c4; }
+:root[data-group="majorettes"] { --bg: #f8e8f3; }
 
 /* Colori sfondo per gruppo (tema scuro) */
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"])[data-group="musicanti"]  { --bg: #0c1728; }
-  :root:not([data-theme="light"])[data-group="majorettes"] { --bg: #dc143c; }
+  :root:not([data-theme="light"])[data-group="majorettes"] { --bg: #221224; }
 }
 :root[data-theme="dark"][data-group="musicanti"]  { --bg: #0c1728; }
-:root[data-theme="dark"][data-group="majorettes"] { --bg: #dc143c; }
+:root[data-theme="dark"][data-group="majorettes"] { --bg: #221224; }
 
 body { transition: background-color .25s ease; }
 
