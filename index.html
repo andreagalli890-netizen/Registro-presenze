@@ -44,7 +44,7 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content
 .nav button,.nav input{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;min-height:40px;cursor:pointer}
 .nav input{cursor:text}
 
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:24px 0 0}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .stat b{display:block;font-size:1.6rem;line-height:1.1}
 .stat span{color:var(--muted);font-size:.85rem}
@@ -77,7 +77,7 @@ h2{font-size:1rem;margin:24px 0 8px}
 .chips button[aria-current="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .chips .none{color:var(--muted);font-size:.9rem}
 
-.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .tools button{background:transparent;border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:40px;cursor:pointer;color:var(--muted)}
 .tools button.arm{color:var(--no);border-color:var(--no)}
 .note{color:var(--muted);font-size:.8rem;margin-top:12px}
@@ -123,7 +123,6 @@ a.ghost[hidden]{display:none}
       <input type="date" id="datePick" aria-label="Scegli una data">
       <button id="next" aria-label="Giorno successivo">›</button>
       <button id="today">Oggi</button>
-      <button id="gear">Impostazioni</button>
     </div>
   </header>
 
@@ -140,12 +139,6 @@ a.ghost[hidden]{display:none}
     <input id="note" type="text" maxlength="300" placeholder="Aggiungi una nota (facoltativa)" autocomplete="off">
   </div>
 
-  <section class="stats" aria-label="Riepilogo">
-    <div class="stat"><b id="sTot">0</b><span>Iscritti</span></div>
-    <div class="stat ok"><b id="sP">0</b><span>Presenti</span></div>
-    <div class="stat no"><b id="sA">0</b><span>Assenti</span></div>
-  </section>
-
   <div class="savebar">
     <span class="msg" id="msg" role="status"></span>
   </div>
@@ -157,8 +150,15 @@ a.ghost[hidden]{display:none}
   <select id="savedSel"></select>
   <p class="savedinfo" id="savedInfo"></p>
 
+  <section class="stats" aria-label="Riepilogo">
+    <div class="stat"><b id="sTot">0</b><span>Iscritti</span></div>
+    <div class="stat ok"><b id="sP">0</b><span>Presenti</span></div>
+    <div class="stat no"><b id="sA">0</b><span>Assenti</span></div>
+  </section>
+
   <div class="tools">
     <button id="allP">Segna tutti presenti</button>
+    <button id="gear">Impostazioni</button>
     <button id="clearDay">Elimina questo giorno</button>
   </div>
   <p class="note">Le presenze vengono scritte nel foglio Google condiviso solo dopo aver premuto «Salva presenze».</p>
